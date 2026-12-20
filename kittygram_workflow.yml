@@ -124,20 +124,39 @@ jobs:
           printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
           chmod 600 "$ssh_dir/key"
-          ssh_opts=(-i "$ssh_dir/key" -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes)
+          ssh_opts=(-i "$ssh_dir/key" -o "UserKnownHostsFile=$ssh_dir/known_hosts"
+                    -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15
+                    -o ConnectionAttempts=3 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
           target="$DEPLOY_USER@$DEPLOY_HOST"
-          ssh "${ssh_opts[@]}" "$target" 'mkdir -p kittygram'
-          scp "${ssh_opts[@]}" docker-compose.production.yml "$target:kittygram/docker-compose.production.yml.next"
-          ssh "${ssh_opts[@]}" "$target" "sh -s -- '$DOCKERHUB_USERNAME' '$GITHUB_SHA'" <<'DEPLOY'
+          {
+            cat <<'PREPARE'
           set -eu
           export DOCKERHUB_USERNAME="$1" IMAGE_TAG="$2"
+          mkdir -p kittygram
           cd kittygram
           candidate=docker-compose.production.yml.next
+          cat > "$candidate" <<'COMPOSE_FILE'
+          PREPARE
+            cat docker-compose.production.yml
+            printf '%s\n' 'COMPOSE_FILE'
+            cat <<'DEPLOY'
           docker compose -p kittygram -f "$candidate" config -q
           docker compose -p kittygram -f "$candidate" pull
           docker compose -p kittygram -f "$candidate" up -d --wait --wait-timeout 180
           mv "$candidate" docker-compose.production.yml
           DEPLOY
+          } > "$ssh_dir/deploy"
+          for attempt in 1 2 3; do
+            if ssh "${ssh_opts[@]}" "$target" "sh -s -- '$DOCKERHUB_USERNAME' '$GITHUB_SHA'" < "$ssh_dir/deploy"; then
+              break
+            else
+              code=$?
+              if [[ "$code" -ne 255 || "$attempt" -eq 3 ]]; then
+                exit "$code"
+              fi
+              sleep 5
+            fi
+          done
           curl --fail --silent --show-error --retry 5 --retry-all-errors \
             "${PUBLIC_URL%/}/admin/login/" > /dev/null
       - name: Notify Telegram
