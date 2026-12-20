@@ -1,27 +1,62 @@
-version: '3'
-
 volumes:
   pg_data:
   static:
+  media:
 
 services:
   db:
     image: postgres:13
+    env_file: .env
     volumes:
       - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend/
+    command:
+      - sh
+      - -ec
+      - |
+        install -d /srv/assets/frontend
+        install -d -o 10001 -g 10001 /srv/assets/django/static
+        cp -a /app/build/. /srv/assets/frontend/
+    volumes:
+      - static:/srv/assets
+
   backend:
     build: ./backend/
     env_file: .env
-  frontend:
-    env_file: .env
-    build: ./frontend/
-    command: cp -r /app/build/. /static/
+    environment:
+      POSTGRES_HOST: db
+      DJANGO_STATIC_ROOT: /srv/assets/django/static
+    depends_on:
+      db:
+        condition: service_healthy
+      frontend:
+        condition: service_completed_successfully
     volumes:
-      - static:/static
+      - static:/srv/assets
+      - media:/app/media
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+
   gateway:
     build: ./nginx/
-    env_file: .env
+    depends_on:
+      backend:
+        condition: service_healthy
     ports:
-      - 9000:80
+      - "127.0.0.1:9000:80"
     volumes:
-      - static:/static
+      - static:/srv/assets:ro
+      - media:/srv/media:ro
+    restart: unless-stopped

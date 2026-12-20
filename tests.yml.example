@@ -1,0 +1,6 @@
+repo_owner: YOUR_GITHUB_LOGIN
+kittygram_domain: https://YOUR_KITTYGRAM_DOMAIN
+taski_domain: https://YOUR_TASKI_DOMAIN
+dockerhub_username: YOUR_DOCKER_HUB_LOGIN
+vm_name: YOUR_VM_NAME
+EDU_PROVISIONING_ID: YOUR_PROVISIONING_ID

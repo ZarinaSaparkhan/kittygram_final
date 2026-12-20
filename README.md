@@ -24,3 +24,36 @@ dockerhub_username: ваш_логин_на_докерхабе
 - Проект Kittygram доступен по доменному имени, указанному в `tests.yml`.
 - Пуш в ветку main запускает тестирование и деплой Kittygram, а после успешного деплоя вам приходит сообщение в телеграм.
 - В корне проекта есть файл `kittygram_workflow.yml`.
+
+## Локальный запуск
+
+Скопируйте `.env.example` в `.env` и задайте свои значения `POSTGRES_PASSWORD` и
+`DJANGO_SECRET_KEY`. Запустите `docker compose up --build -d --wait`.
+Приложение откроется по адресу http://localhost:9000/. Миграции и сборка
+статики выполняются при запуске бэкенда.
+
+## Развёртывание
+
+Создайте на сервере каталог `~/kittygram` и файл `~/kittygram/.env` с
+доменом в `DJANGO_ALLOWED_HOSTS`, полным HTTPS-адресом в
+`DJANGO_CSRF_TRUSTED_ORIGINS` и `DJANGO_SECURE_COOKIES=True`. Задайте пароль
+PostgreSQL и отдельный секрет Django. Пользователю развёртывания нужен
+доступ к Docker Compose. Во внешнем Nginx направьте весь трафик этого
+домена на `http://127.0.0.1:9000` и передайте заголовки `Host` и
+`X-Forwarded-Proto $scheme`. Для домена Taski используйте порт `8000`.
+
+В GitHub Actions задайте следующие секреты:
+
+- `DOCKER_USERNAME` и `DOCKER_PASSWORD` (токен Docker Hub с правом записи).
+- `HOST`, `USER` и `SSH_KEY` для подключения к учебному серверу.
+- `SSH_KNOWN_HOSTS` со строкой ключа хоста, проверенной на сервере.
+- `TELEGRAM_TOKEN` и `TELEGRAM_TO` для уведомления после выкладки.
+
+Добавьте переменную репозитория `KITTYGRAM_URL` с публичным HTTPS-адресом.
+Образы с тегами `latest` и SHA коммита публикуются после прохождения тестов.
+Выкладка использует SHA коммита, а проверка HTTPS выполняется перед
+уведомлением в Telegram.
+
+Перед сдачей сохраните реальные значения из `tests.yml.example` в
+`tests.yml`. Поле `vm_name` указано в задании, а `EDU_PROVISIONING_ID`
+проверяется автотестами из учебного репозитория.

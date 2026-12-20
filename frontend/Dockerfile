@@ -1,4 +1,4 @@
-FROM node:18
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
 
 COPY package.json package.json
@@ -8,6 +8,6 @@ RUN npm ci
 
 COPY . .
 RUN npm run build
-RUN npm install --global http-server
 
-CMD ["npx", "-y", "http-server", "-p", "8000", "/app/build"]
+FROM debian:bookworm-slim
+COPY --from=build /app/build /app/build
