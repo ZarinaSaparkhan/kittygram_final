@@ -146,6 +146,10 @@ jobs:
           CHAT_ID: ${{ secrets.TELEGRAM_TO }}
         run: |
           set -euo pipefail
+          if [[ -z "$BOT_TOKEN" && -z "$CHAT_ID" ]]; then
+            echo "Telegram notification is not configured."
+            exit 0
+          fi
           : "${BOT_TOKEN:?}" "${CHAT_ID:?}"
           curl --fail --silent --show-error \
             --data-urlencode "chat_id=$CHAT_ID" \
