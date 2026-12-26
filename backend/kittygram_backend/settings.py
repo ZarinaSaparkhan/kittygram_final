@@ -1,24 +1,28 @@
-import os
 from pathlib import Path
+
+from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
+POSTGRES_HOST = config('POSTGRES_HOST', default='')
+SECRET_KEY = config('DJANGO_SECRET_KEY', default='')
 if not SECRET_KEY:
     # The starter's SQLite mode remains usable for local development.
-    if os.getenv('POSTGRES_HOST'):
+    if POSTGRES_HOST:
         raise RuntimeError('DJANGO_SECRET_KEY is required with PostgreSQL')
     SECRET_KEY = 'django-insecure-local-development-only'
 
-DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() in {'true', '1'}
-ALLOWED_HOSTS = os.getenv(
-    'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1'
-).split(',')
-CSRF_TRUSTED_ORIGINS = os.getenv('DJANGO_CSRF_TRUSTED_ORIGINS', '').split()
+DEBUG = config('DJANGO_DEBUG', default=False, cast=bool)
+ALLOWED_HOSTS = config(
+    'DJANGO_ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv()
+)
+CSRF_TRUSTED_ORIGINS = config(
+    'DJANGO_CSRF_TRUSTED_ORIGINS', default='', cast=str.split
+)
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = (
-    os.getenv('DJANGO_SECURE_COOKIES', 'False').lower() in {'true', '1'}
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = config(
+    'DJANGO_SECURE_COOKIES', default=False, cast=bool
 )
 
 INSTALLED_APPS = [
@@ -65,15 +69,15 @@ TEMPLATES = [
 WSGI_APPLICATION = 'kittygram_backend.wsgi.application'
 
 
-if os.getenv('POSTGRES_HOST'):
+if POSTGRES_HOST:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ['POSTGRES_DB'],
-            'USER': os.environ['POSTGRES_USER'],
-            'PASSWORD': os.environ['POSTGRES_PASSWORD'],
-            'HOST': os.environ['POSTGRES_HOST'],
-            'PORT': os.getenv('POSTGRES_PORT', '5432'),
+            'NAME': config('POSTGRES_DB'),
+            'USER': config('POSTGRES_USER'),
+            'PASSWORD': config('POSTGRES_PASSWORD'),
+            'HOST': POSTGRES_HOST,
+            'PORT': config('POSTGRES_PORT', default=5432, cast=int),
         }
     }
 else:
@@ -127,10 +131,12 @@ USE_TZ = True
 
 
 STATIC_URL = '/static/'
-STATIC_ROOT = os.getenv('DJANGO_STATIC_ROOT', BASE_DIR / 'collected_static')
+STATIC_ROOT = config(
+    'DJANGO_STATIC_ROOT', default=BASE_DIR / 'collected_static'
+)
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = os.getenv('DJANGO_MEDIA_ROOT', BASE_DIR / 'media')
+MEDIA_ROOT = config('DJANGO_MEDIA_ROOT', default=BASE_DIR / 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

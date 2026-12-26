@@ -4,7 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
-    && useradd --uid 10001 --user-group --no-create-home app \
+    && useradd --uid 10001 --user-group --create-home app \
     && install -d -o app -g app /app/media
 COPY . .
 USER app
